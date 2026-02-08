@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Priety Adventure 🗺️</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Crimson+Text:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Crimson Text', serif;
+            background: linear-gradient(135deg, #d4a574 0%, #c19a6b 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Treasure map paper texture */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(139, 69, 19, 0.03) 0px,
+                    transparent 1px,
+                    transparent 2px,
+                    rgba(139, 69, 19, 0.03) 3px
+                );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .map-scroll {
+            background: linear-gradient(135deg, #f4e8d0 0%, #e8dcc4 100%);
+            border-radius: 15px;
+            padding: 30px 25px;
+            box-shadow: 
+                0 10px 40px rgba(0, 0, 0, 0.3),
+                inset 0 0 20px rgba(139, 69, 19, 0.1);
+            border: 3px solid #8b6f47;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        /* Torn edges effect */
+        .map-scroll::before,
+        .map-scroll::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 10px;
+            background: linear-gradient(135deg, #f4e8d0 0%, #e8dcc4 100%);
+        }
+
+        .map-scroll::before {
+            top: -5px;
+            clip-path: polygon(
+                0% 100%, 5% 0%, 10% 100%, 15% 0%, 20% 100%, 25% 0%, 30% 100%, 
+                35% 0%, 40% 100%, 45% 0%, 50% 100%, 55% 0%, 60% 100%, 65% 0%, 
+                70% 100%, 75% 0%, 80% 100%, 85% 0%, 90% 100%, 95% 0%, 100% 100%
+            );
+        }
+
+        .map-scroll::after {
+            bottom: -5px;
+            clip-path: polygon(
+                0% 0%, 5% 100%, 10% 0%, 15% 100%, 20% 0%, 25% 100%, 30% 0%, 
+                35% 100%, 40% 0%, 45% 100%, 50% 0%, 55% 100%, 60% 0%, 65% 100%, 
+                70% 0%, 75% 100%, 80% 0%, 85% 100%, 90% 0%, 95% 100%, 100% 0%
+            );
+        }
+
+        .compass {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 20px;
+            position: relative;
+            animation: spin 20s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .compass-img {
+            width: 100%;
+            height: 100%;
+            font-size: 50px;
+            text-align: center;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        h1 {
+            font-family: 'Pirata One', cursive;
+            font-size: 2.5rem;
+            color: #5c4033;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .greeting {
+            font-size: 1.3rem;
+            color: #6b4423;
+            text-align: center;
+            margin-bottom: 25px;
+            font-weight: 600;
+            font-style: italic;
+        }
+
+        .quest-counter {
+            text-align: center;
+            font-family: 'Pirata One', cursive;
+            font-size: 1.3rem;
+            color: #8b4513;
+            margin-bottom: 25px;
+            padding: 10px;
+            background: rgba(212, 175, 55, 0.2);
+            border-radius: 8px;
+        }
+
+        .tommy-pickles {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .tommy-pickles img {
+            max-width: 150px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .progress-tracker {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 0 10px;
+        }
+
+        .progress-step {
+            text-align: center;
+            flex: 1;
+            position: relative;
+        }
+
+        .progress-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #c4a57b;
+            border: 3px solid #8b6f47;
+            margin: 0 auto 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .progress-step.active .progress-dot {
+            background: #d4af37;
+            border-color: #b8860b;
+            transform: scale(1.2);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.6);
+        }
+
+        .progress-step.completed .progress-dot {
+            background: #228b22;
+            border-color: #006400;
+        }
+
+        .progress-line {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            width: 100%;
+            height: 3px;
+            background: #c4a57b;
+            z-index: -1;
+        }
+
+        .progress-step:last-child .progress-line {
+            display: none;
+        }
+
+        .progress-label {
+            font-size: 0.7rem;
+            color: #6b4423;
+            font-weight: 600;
+        }
+
+        .clue-card {
+            display: none;
+            animation: fadeInSlide 0.6s ease-out;
+        }
+
+        .clue-card.active {
+            display: block;
+        }
+
+        @keyframes fadeInSlide {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .clue-number {
+            font-family: 'Pirata One', cursive;
+            font-size: 1.5rem;
+            color: #8b4513;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .riddle-box {
+            background: rgba(139, 69, 19, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #8b4513;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #5c4033;
+            font-style: italic;
+        }
+
+        .riddle-box strong {
+            color: #8b4513;
+            font-size: 1.2rem;
+        }
+
+        .directions-box {
+            background: rgba(212, 175, 55, 0.15);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #5c4033;
+        }
+
+        .directions-box strong {
+            color: #8b4513;
+        }
+
+        .action-btn {
+            font-family: 'Pirata One', cursive;
+            background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%);
+            color: #fff;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .action-btn:active {
+            transform: translateY(0);
+        }
+
+        .treasure-icon {
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 3px 6px rgba(0,0,0,0.2));
+        }
+
+        .final-message {
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.2) 0%, rgba(255, 215, 0, 0.2) 100%);
+            padding: 25px;
+            border-radius: 12px;
+            border: 2px dashed #d4af37;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .final-message h2 {
+            font-family: 'Pirata One', cursive;
+            font-size: 2rem;
+            color: #8b4513;
+            margin-bottom: 15px;
+        }
+
+        .final-message p {
+            font-size: 1.2rem;
+            color: #5c4033;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            .greeting {
+                font-size: 1.1rem;
+            }
+
+            .progress-dot {
+                width: 25px;
+                height: 25px;
+                font-size: 1rem;
+            }
+
+            .progress-label {
+                font-size: 0.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="map-scroll">
+            <div class="compass">
+                <div class="compass-img">🧭</div>
+            </div>
+
+            <h1>Priety Adventure</h1>
+            
+            <p class="greeting">Greetings Kelsey Pickles, your first personal priety adventure begins... NOW.</p>
+
+            <div class="quest-counter">
+                <span id="questNumber">Quest 1 of 3</span>
+            </div>
+
+            <!-- Clue 1: Los Tacos -->
+            <div class="clue-card active" id="clue1">
+                <div class="treasure-icon">🌮</div>
+                <div class="clue-number">Quest 1 of 3</div>
+                
+                <div class="riddle-box">
+                    <strong>Your First Mission:</strong><br><br>
+                    Seek the spot where tacos reign supreme,<br>
+                    They're número uno, if you know what I mean.<br>
+                    Get yourself two to fuel your quest,<br>
+                    For takeout, my love—you deserve the best! 💕
+                </div>
+
+                <div class="directions-box">
+                    📍 <strong>Destination:</strong> Los Tacos No.1<br>
+                    🚶‍♀️ From Moynihan, walk south toward Madison Square Garden (it's right there!)<br>
+                    🎯 <strong>Mission:</strong> Get 2 tacos for takeout
+                </div>
+
+                <button class="action-btn" onclick="nextClue(2)">
+                    ⚔️ I'm Here! ⚔️
+                </button>
+            </div>
+
+            <!-- Clue 2: Grace Street -->
+            <div class="clue-card" id="clue2">
+                <div class="treasure-icon">☕</div>
+                <div class="clue-number">Quest 2 of 3</div>
+                
+                <div class="riddle-box">
+                    <strong>Your Second Mission:</strong><br><br>
+                    Now find the place where grace meets sweet,<br>
+                    Where Korean desserts make life complete.<br>
+                    Grab some beignets, crispy and divine,<br>
+                    You're doing amazing—right on time! ✨
+                </div>
+
+                <div class="directions-box">
+                    📍 <strong>Destination:</strong> Grace Street Coffee & Desserts<br>
+                    🚶‍♀️ Continue your journey through K-Town<br>
+                    🎯 <strong>Mission:</strong> Get beignets for takeout
+                </div>
+
+                <button class="action-btn" onclick="nextClue(3)">
+                    ⚔️ I'm Here! ⚔️
+                </button>
+            </div>
+
+            <!-- Clue 3: Ten11 -->
+            <div class="clue-card" id="clue3">
+                <div class="treasure-icon">🍸</div>
+                <div class="clue-number">Final Quest!</div>
+                
+                <div class="riddle-box">
+                    <strong>Your Final Destination:</strong><br><br>
+                    The number after ten, then eleven makes the name,<br>
+                    A lounge where cocktails are the game.<br>
+                    Your treasure awaits at this elegant bar,<br>
+                    You've made it, my love—you're a superstar! 🌟
+                </div>
+
+                <div class="directions-box">
+                    📍 <strong>Destination:</strong> Ten11 Lounge & Bar<br>
+                    🚶‍♀️ Head to your final stop<br>
+                    🎯 <strong>Mission:</strong> Find what awaits you...
+                </div>
+
+                <button class="action-btn" onclick="showFinal()">
+                    ⚔️ I'm Outside! ⚔️
+                </button>
+            </div>
+
+            <!-- Final Message -->
+            <div class="clue-card" id="final">
+                <div class="treasure-icon">🎉</div>
+                
+                <div class="final-message">
+                    <h2>🏆 Quest Complete! 🏆</h2>
+                    <p>
+                        Congratulations, brave adventurer!<br><br>
+                        You've conquered tacos, beignets, and found your way to the final treasure.<br><br>
+                        Your reward awaits inside...<br><br>
+                        💕✨
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentClue = 1;
+
+        function nextClue(clueNumber) {
+            // Hide current clue
+            document.getElementById(`clue${currentClue}`).classList.remove('active');
+            
+            // Show next clue
+            document.getElementById(`clue${clueNumber}`).classList.add('active');
+            
+            // Update quest counter
+            if (clueNumber <= 3) {
+                document.getElementById('questNumber').textContent = `Quest ${clueNumber} of 3`;
+            }
+            
+            currentClue = clueNumber;
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showFinal() {
+            document.getElementById('clue3').classList.remove('active');
+            document.getElementById('final').classList.add('active');
+            document.getElementById('questNumber').textContent = 'Quest Complete!';
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
